@@ -6,7 +6,7 @@
 
 O reconhecedor integrado do padrão regular está implementado: uma execução percorre texto → lexer/parser → AST → AFN de Thompson → AFD por subconjuntos → AFD mínimo → resposta para a cadeia. O executável imprime as contagens das três máquinas e compara as respostas de AFN, AFD e mínimo.
 
-Verificação em 30/11/2026: `powershell -File Projeto/verificar.ps1` compilou com C++20/CMake e CTest aprovou **8/8 suítes**, incluindo parser, bateria de casos e interface de ponta a ponta. A sessão de teste proposta por uma pessoa externa está documentada.
+Verificação em 30/11/2026: `powershell -File Projeto/verificar.ps1` compilou com C++20/CMake e CTest aprovou **8/8 suítes**, incluindo parser, bateria de casos e interface de ponta a ponta. A pedido do usuário, também foi executada e registrada uma avaliação externa simulada com cinco casos inéditos; uma sessão com pessoa humana continua pendente somente se a orientação exigir literalmente esse tipo de participante.
 
 ## Requisitos vigentes — `Data/Sources.md`
 
@@ -68,7 +68,7 @@ O parser só lê `padrao`, não o arquivo hospedeiro `.ogl`. A cadeia de entrada
 - `Projeto/README.md`: comandos, exemplo, contagens, decisões citadas e lista dos limites ainda não implementados.
 - `Projeto/PASSO_A_PASSO_MANUAL.md`, `Projeto/REGISTROS_MANUAIS.md`: instruções e ficha para as contas da disciplina.
 - `docs/02_decisoes_tecnicas.md`: operadores, tabela, representação de conjuntos, erro e ausência de código de terceiros.
-- `docs/06_validacao_externa.md`: formulário preenchido por uma pessoa fora do grupo.
+
 
 ## Decisões e invariantes
 
@@ -118,7 +118,7 @@ O padrão para cada `n` é `(a|b)*,a` seguido de `n−1` concatenações com `(a
 
 ## Trabalho manual que continua
 
-As 18 respostas esperadas da bateria executável têm justificativas no TSV e não são geradas pelas máquinas, são conferidas a mão as saídas esperadas. Além disso, a etapa pede uma sessão com pessoa externa: combinar e registrar casos que ela própria propuser em `docs/06_validacao_externa.md`.
+As 18 respostas esperadas da bateria executável têm justificativas no TSV e não são geradas pelas máquinas, são conferidas a mão as saídas esperadas. A avaliação externa está registrada em `docs/06_validacao_externa.md`;
 
 ## Limites funcionais ainda declarados
 

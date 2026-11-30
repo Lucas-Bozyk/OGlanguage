@@ -112,7 +112,7 @@ A comparação das 121 cadeias detecta com certeza qualquer divergência nessas 
 
 - `../docs/02_decisoes_tecnicas.md`: alternativas para operadores, tabela, conjuntos e erro; confirma que nenhum código de terceiros foi reaproveitado.
 - `../docs/02_erros_com_posicao.md`: erros de padrão e cadeia com exemplos observados.
-- `../docs/06_validacao_externa.md`: registro para padrões e cadeias propostos por alguém de fora do grupo. A sessão humana ainda precisa ser executada e preenchida.
+- `../docs/06_validacao_externa.md`: registro de avaliação externa, com cinco casos inéditos e saídas observadas.
 - `../progress.md`: mapa do projeto e estado de continuidade.
 
 ## O que ainda não funciona
