@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.20)
 project(OGLanguageAutomatos VERSION 0.1.0 LANGUAGES CXX)
 
 add_library(ogl_automatos
+    src/expressao.cpp
+    src/parser.cpp
     src/afn.cpp
     src/afd.cpp
     src/thompson.cpp
@@ -27,12 +29,17 @@ ogl_avisos(ogl)
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(modulo IN ITEMS afn afd thompson determinizacao minimizacao)
+    foreach(modulo IN ITEMS parser afn afd thompson determinizacao minimizacao)
         add_executable(test_${modulo} tests/test_${modulo}.cpp)
         target_link_libraries(test_${modulo} PRIVATE ogl_automatos)
         ogl_avisos(test_${modulo})
         add_test(NAME ${modulo} COMMAND test_${modulo})
     endforeach()
+    add_executable(test_bateria_manual tests/test_bateria_manual.cpp)
+    target_link_libraries(test_bateria_manual PRIVATE ogl_automatos)
+    ogl_avisos(test_bateria_manual)
+    add_test(NAME bateria_manual COMMAND test_bateria_manual)
+    set_tests_properties(bateria_manual PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME interface
         COMMAND ${CMAKE_COMMAND}
             -DOGL_EXECUTAVEL=$<TARGET_FILE:ogl>

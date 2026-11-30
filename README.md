@@ -1,32 +1,17 @@
 # OGLanguage
 
-Linguagem formal de estudo para equipamentos agrícolas que reagem a eventos de sensores. A especificação da linguagem está em `docs/`; a etapa atual implementa os autômatos usados para reconhecer padrões.
+Projeto didático em C++20 para reconhecer padrões de eventos agrícolas com os autômatos construídos pelo grupo.
 
-## Módulos de autômatos
+## Pipeline implementado
 
-A implementação C++20/CMake em [Projeto/](Projeto/README.md) cobre Thompson a partir de uma AST, simulação AFN, determinização e minimização por partições. O mapa [progress.md](progress.md) descreve a arquitetura, as decisões e o escopo concluído.
-
-Para executar a compilação e toda a bateria de verificações:
+O comando `ogl reconhecer` lê um padrão da linguagem do grupo e uma cadeia de eventos; analisa o padrão, monta AST, constrói AFN por Thompson, determiniza, minimiza e compara as três máquinas antes de responder. Não usa biblioteca regex ou gerador de parser. Veja o [README de Projeto](Projeto/README.md) para comandos, exemplo reproduzível, resultados e limites.
 
 ```powershell
 powershell -File Projeto/verificar.ps1
+'solo_seco temperatura_alta chuva reservatorio_baixo' | .\Projeto\build\ogl.exe reconhecer 'solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo' -
 ```
 
-O relatório do caso canônico, da comparação entre as três máquinas e do experimento de crescimento é:
 
-```powershell
-.\Projeto\build\ogl.exe estudo
-```
+## Escopo que ainda não funciona
 
-As contas que o grupo deve fazer à mão estão descritas em [PASSO_A_PASSO_MANUAL.md](Projeto/PASSO_A_PASSO_MANUAL.md); registre desenhos e respostas em [REGISTROS_MANUAIS.md](Projeto/REGISTROS_MANUAIS.md).
-
-## Linguagem do grupo
-
-Cada equipamento tem regras `quando padrão -> ação`. Por exemplo:
-
-```ogl
-equipamento estufa { quando solo_seco, temperatura_alta, temperatura_alta -> irrigar(norte); }
-equipamento colheitadeira { quando cultura_madura -> colher(); }
-```
-
-Esta etapa não implementa ainda o parser de `.ogl`, a compilação das declarações nem a execução de ações por máquina virtual. Os exemplos e decisões do domínio estão em `docs/`.
+O programa reconhece uma expressão regular isolada e uma cadeia completa. Ainda não analisa um arquivo `.ogl` com declarações `equipamento/quando`, ações e setores; não compila regras para fluxo contínuo, não executa uma máquina virtual e não emite comandos para sensores/atuadores. O [README de Projeto](Projeto/README.md) termina com a lista detalhada desses limites.

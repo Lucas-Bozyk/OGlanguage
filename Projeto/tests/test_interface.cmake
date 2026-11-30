@@ -70,4 +70,58 @@ if(NOT codigo EQUAL 0 OR NOT saida MATCHES "Comparacao: 121 cadeias, 15 aceitas,
    NOT saida MATCHES "6 \| 40 \| 65 \| 64")
     message(FATAL_ERROR "Relatorio dos modulos 4/5 ou crescimento de estados incorreto: ${saida}")
 endif()
-message(STATUS "Interface: 11 cenarios passaram.")
+file(WRITE "${OGL_TEMPORARIOS}/integrado_aceito.txt"
+    "solo_seco temperatura_alta chuva reservatorio_baixo\n")
+file(WRITE "${OGL_TEMPORARIOS}/integrado_recusado.txt" "chuva solo_seco\n")
+file(WRITE "${OGL_TEMPORARIOS}/integrado_vazio.txt" "")
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer
+        "solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo" "${OGL_TEMPORARIOS}/integrado_aceito.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida ERROR_VARIABLE erro)
+if(NOT codigo EQUAL 0 OR NOT saida MATCHES "AFN: 12 estados, 14 transicoes, 10 transicoes epsilon" OR
+   NOT saida MATCHES "AFD: 6 estados" OR NOT saida MATCHES "AFD minimo: 4 estados" OR
+   NOT saida MATCHES "ACEITA")
+    message(FATAL_ERROR "Pipeline integrado nao reconheceu o exemplo valido: ${erro}\n${saida}")
+endif()
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer
+        "solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo"
+        "${OGL_EXEMPLOS}/cadeia_aceita.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida ERROR_VARIABLE erro)
+if(NOT codigo EQUAL 0 OR NOT saida MATCHES "Cadeia: solo_seco temperatura_alta chuva reservatorio_baixo" OR
+   NOT saida MATCHES "ACEITA")
+    message(FATAL_ERROR "O exemplo completo documentado no README falhou: ${erro}\n${saida}")
+endif()
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer "solo_seco,chuva"
+        "${OGL_TEMPORARIOS}/integrado_recusado.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida)
+if(NOT codigo EQUAL 0 OR NOT saida MATCHES "REJEITADA")
+    message(FATAL_ERROR "Pipeline integrado nao recusou a cadeia valida fora da linguagem.")
+endif()
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer "chuva*"
+        "${OGL_TEMPORARIOS}/integrado_vazio.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida ERROR_VARIABLE erro)
+if(NOT codigo EQUAL 0 OR NOT saida MATCHES "Cadeia: epsilon" OR NOT saida MATCHES "ACEITA")
+    message(FATAL_ERROR "Pipeline integrado deveria reconhecer a cadeia vazia em chuva*: ${erro}\n${saida}")
+endif()
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer "chuva|"
+        "${OGL_TEMPORARIOS}/integrado_vazio.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida ERROR_VARIABLE erro)
+if(NOT codigo EQUAL 1 OR NOT erro MATCHES "linha 1, coluna 7" OR
+   NOT erro MATCHES "\\^")
+    message(FATAL_ERROR "Padrao malformado deveria apontar o erro e sua posicao: ${erro}")
+endif()
+file(WRITE "${OGL_TEMPORARIOS}/integrado_evento_desconhecido.txt" "chuva\ngeada\n")
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer "chuva*"
+        "${OGL_TEMPORARIOS}/integrado_evento_desconhecido.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida ERROR_VARIABLE erro)
+if(NOT codigo EQUAL 1 OR NOT erro MATCHES "aviso: evento 'geada' fora do alfabeto" OR
+   NOT erro MATCHES "linha 2, coluna 1" OR NOT erro MATCHES "\\^")
+    message(FATAL_ERROR "Evento fora do alfabeto deveria ser recusado com posicao: ${erro}")
+endif()
+execute_process(COMMAND "${OGL_EXECUTAVEL}" reconhecer "geada"
+        "${OGL_TEMPORARIOS}/integrado_vazio.txt"
+    RESULT_VARIABLE codigo OUTPUT_VARIABLE saida ERROR_VARIABLE erro)
+if(NOT codigo EQUAL 1 OR NOT erro MATCHES "evento 'geada' fora do alfabeto" OR
+   NOT erro MATCHES "linha 1, coluna 1")
+    message(FATAL_ERROR "Evento desconhecido no padrao deveria apontar sua posicao: ${erro}")
+endif()
+message(STATUS "Interface legada e pipeline integrado passaram.")

@@ -1,5 +1,7 @@
 # Especificação do sistema em sete seções
 
+> **Status da implementação:** o executável atual realiza o caminho padrão → AST regular → AFN → AFD → AFD mínimo → resposta para uma cadeia, conforme `Data/Sources.md`. Ele não lê o programa hospedeiro `equipamento/quando` completo nem emite as ações desta especificação; veja o limite detalhado ao final.
+
 ## 1. Domínio e cena
 
 Vários equipamentos operam na mesma unidade de cultivo: estufas, irrigadores e colheitadeiras recebem um fluxo global de eventos de sensores. Cada regra de cada equipamento é um reconhecedor. Ao aceitar um trecho não vazio, emite uma ação. Aceitações simultâneas são ordenadas deterministicamente por nome do equipamento e índice da regra, conforme [01_recorte.md](01_recorte.md).
@@ -41,3 +43,7 @@ O exemplo completo está em [01_exemplo.ogl](../examples/01_exemplo.ogl), com um
 **Pergunta:** o tempo por evento cresce linearmente com o número de reconhecedores ativos?
 
 **Métrica:** tempo médio por evento. **Casos:** 1, 10, 100 e 1.000 regras, mantendo o mesmo tamanho dos padrões e o mesmo fluxo agrícola. **Hipótese:** dobrar reconhecedores aproximadamente dobra o custo. **Refutação:** crescimento quadrático persistente. A igualdade da linha do tempo entre execuções equivalentes será verificada separadamente. O experimento depende da implementação dos reconhecedores e da máquina virtual.
+
+## Estado implementado e limite desta etapa
+
+O padrão de uma regra pode ser analisado e reconhecido de ponta a ponta pelo comando documentado no README de `Projeto/`. A cadeia é uma lista de eventos separados por espaços ou quebras de linha. A execução imprime as contagens de AFN, AFD e mínimo e compara as três respostas para essa cadeia. A linguagem hospedeira completa, a análise semântica de equipamentos/ações, o reconhecimento contínuo de trechos do fluxo, a geração de objeto compilado, a máquina virtual e a emissão de ações ainda não estão implementados. Portanto, a saída de `ogl reconhecer` é apenas ACEITA/REJEITADA para a cadeia informada, não uma ação agrícola.

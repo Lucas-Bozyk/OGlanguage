@@ -1,0 +1,19 @@
+# padrão<TAB>cadeia (use <vazia> para ε)<TAB>resultado<TAB>justificativa independente
+solo_seco	solo_seco	ACEITA	A cadeia tem exatamente o evento exigido.
+solo_seco	<vazia>	REJEITADA	O padrão exige um evento e a entrada não contém nenhum.
+solo_seco,chuva	solo_seco chuva	ACEITA	Os dois eventos aparecem uma vez e na ordem exigida.
+solo_seco,chuva	chuva solo_seco	REJEITADA	A ordem dos eventos está invertida.
+temperatura_alta|chuva	chuva	ACEITA	A cadeia corresponde ao segundo ramo da alternância.
+temperatura_alta|chuva	chuva temperatura_alta	REJEITADA	A alternância aceita um ramo completo, não a concatenação dos dois.
+(temperatura_alta|chuva)*	<vazia>	ACEITA	A estrela permite zero repetições.
+(temperatura_alta|chuva)*	chuva temperatura_alta chuva	ACEITA	Cada evento pertence a um ramo e a sequência tem três repetições.
+(temperatura_alta|chuva)*	reservatorio_baixo	REJEITADA	O evento não pertence a nenhum ramo repetido.
+solo_seco+	solo_seco solo_seco	ACEITA	O mais reduz para uma ocorrência seguida de zero ou mais ocorrências.
+solo_seco+	<vazia>	REJEITADA	O mais exige pelo menos uma ocorrência.
+reservatorio_baixo?	<vazia>	ACEITA	O opcional permite zero ocorrências.
+reservatorio_baixo?	reservatorio_baixo	ACEITA	O opcional permite uma ocorrência.
+reservatorio_baixo?	reservatorio_baixo reservatorio_baixo	REJEITADA	O opcional não permite duas ocorrências.
+solo_seco,temperatura_alta|chuva	solo_seco temperatura_alta	ACEITA	A concatenação tem precedência maior que a alternância.
+solo_seco,temperatura_alta|chuva	temperatura_alta chuva	REJEITADA	A cadeia não corresponde a nenhum dos dois ramos completos.
+solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo	solo_seco reservatorio_baixo	ACEITA	A estrela entre os eventos permite zero repetições.
+solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo	solo_seco chuva temperatura_alta reservatorio_baixo	ACEITA	Os eventos centrais são repetições válidas e o evento final fecha o padrão.

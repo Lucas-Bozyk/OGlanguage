@@ -50,6 +50,8 @@ public:
     const Expressao& esquerda() const { return exigir(esquerda_); }
     const Expressao& direita() const { return exigir(direita_); }
 
+    bool operator==(const Expressao& outra) const;
+
 private:
     using No = std::shared_ptr<const Expressao>;
 
@@ -69,5 +71,11 @@ private:
     No esquerda_;
     No direita_;
 };
+
+} // namespace ogl
+
+namespace ogl {
+
+std::string formaPrefixa(const Expressao& expressao);
 
 } // namespace ogl

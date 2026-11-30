@@ -1,68 +1,84 @@
-# OGLanguage — autômatos dos módulos 4 e 5
+# OGLanguage — reconhecedor integrado
 
-Projeto C++20/CMake para estudar AFN, construção de Thompson, determinização e minimização por refinamento de partições. A construção recebe uma AST de expressão regular; não há parser textual nesta etapa. A gramática do grupo está em [`docs/01_gramatica.md`](../docs/01_gramatica.md) e a fonte de implementação está em `Data/Sources.md`.
+Este projeto C++20 recebe um padrão regular escrito na linguagem de eventos do grupo e uma cadeia, monta a AST, constrói AFN por Thompson, determiniza, minimiza e responde `ACEITA` ou `REJEITADA`. O fluxo é real: cada etapa consome a saída produzida pela anterior. Não usa biblioteca regex nem gerador de parser.
 
-O guia da disciplina confirma para `(a|b)*c`: AFN com 10 estados, 12 transições e 9 ε; AFD por subconjuntos com 5 estados completos; AFD mínimo com 3 estados; e 15 cadeias aceitas entre as 121 de comprimento até 4.
+O executável reconhece o **padrão regular isolado**, não um arquivo `.ogl` completo com declarações `equipamento/quando`. Os limites estão no final deste README.
 
-## Compilar e executar
+## Compilar e executar os testes
 
-Na raiz do repositório, com PowerShell e `g++` disponíveis:
+O projeto usa somente C++20, CMake e a biblioteca padrão. Para GCC, Clang ou MSVC com CMake disponível:
+
+```sh
+cmake -S Projeto -B Projeto/build -DCMAKE_BUILD_TYPE=Release
+cmake --build Projeto/build --config Release
+ctest --test-dir Projeto/build -C Release --output-on-failure
+```
+
+No Windows, o script conveniente localiza CMake/Ninja do Visual Studio e usa `g++` do MSYS2:
 
 ```powershell
 powershell -File Projeto/verificar.ps1
+```
+
+Esse comando configura, compila e roda as oito suítes: parser, AFN, AFD, Thompson, determinização, minimização, bateria manual e interface integrada. Para depurar ou selecionar um compilador/gerador, use os comandos CMake acima.
+
+## Usar o reconhecedor
+
+O padrão é um argumento. A cadeia pode vir de um arquivo, da entrada padrão indicada por `-`, ou da entrada padrão omitindo o argumento de arquivo. Os eventos da cadeia são separados por espaços ou quebras de linha.
+
+```powershell
+'solo_seco temperatura_alta chuva reservatorio_baixo' |
+    .\Projeto\build\ogl.exe reconhecer 'solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo' -
+```
+
+Saída:
+
+```text
+Padrao: solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo
+AFN: 12 estados, 14 transicoes, 10 transicoes epsilon
+AFD: 6 estados
+AFD minimo: 4 estados
+Cadeia: solo_seco temperatura_alta chuva reservatorio_baixo
+ACEITA
+```
+
+O comando também aceita uma cadeia de arquivo:
+
+```powershell
+.\Projeto\build\ogl.exe reconhecer 'solo_seco,(temperatura_alta|chuva)*,reservatorio_baixo' Projeto/examples/cadeia_aceita.txt
+```
+
+Uma cadeia válida fora da linguagem produz `REJEITADA` e código de saída 0. Padrão malformado ou evento fora do alfabeto retorna código diferente de zero, com linha, coluna e cursor `^`. Para validar somente mensagens e posições:
+
+```powershell
+'' | .\Projeto\build\ogl.exe reconhecer 'chuva|' -
+```
+
+O programa mostra `erro: esperado padrão após '|'`, linha 1, coluna 7. Se a cadeia contiver `geada`, por exemplo, mostra um aviso com a posição e não executa o reconhecimento.
+
+## Sintaxe do padrão
+
+- Símbolos são eventos do alfabeto agrícola: `solo_seco`, `temperatura_alta`, `chuva`, `reservatorio_baixo`, `obstaculo_detectado`, `cultura_madura`.
+- Concatenação usa vírgula: `solo_seco,chuva`.
+- Alternância usa `|`: `chuva|reservatorio_baixo`.
+- Agrupamento usa parênteses: `(temperatura_alta|chuva)*`.
+- Pós-fixos: `*` (zero ou mais), `+` (uma ou mais), `?` (opcional).
+- Espaços e comentários `//` são ignorados; literais entre aspas também são aceitos, desde que sejam eventos conhecidos.
+- Pós-fixos têm precedência sobre concatenação, que tem precedência sobre alternância; os binários associam à esquerda.
+
+`+` e `?` são reduzidos na AST para o núcleo de Thompson: `x+` vira `x,x*`; `x?` vira `x|ε`. ε é interno e não se digita como evento. A gramática do grupo exige vírgula de concatenação; o exemplo do curso `(a|b)*c` é representado na gramática do grupo por `(a|b)*,c`.
+
+## Demonstração do módulo 4/5
+
+```powershell
 .\Projeto\build\ogl.exe estudo
 ```
 
-O primeiro comando configura e compila o projeto e executa todas as seis suítes de CTest. O segundo imprime as contagens do caso canônico, compara AFN/AFD/mínimo nas 121 cadeias e mede a família de padrões de crescimento.
+O relatório lê padrões textuais pela mesma rotina de parser, usa alfabeto `{a,b,c}` para `(a|b)*c`, compara AFN/AFD/mínimo em todas as 121 cadeias até comprimento 4 e mede os padrões de crescimento. Referências verificadas: Thompson 10 estados, 12 transições, 9 ε; AFD completo 5 estados; mínimo completo 3; 15 aceitas e zero divergências no conjunto finito testado.
 
-Para executar as demonstrações anteriores:
+Para o padrão “o n-ésimo símbolo a partir do fim é `a`”, a previsão registrada para `n=6` é 65 estados no AFD: 64 configurações relevantes de sufixo mais o conjunto vazio. A execução observada também produziu 65. A tabela de `n=1..6` está abaixo:
 
-```powershell
-.\Projeto\build\ogl.exe
-.\Projeto\build\ogl.exe thompson Projeto/examples/eventos_aceitos.txt
-.\Projeto\build\ogl.exe thompson Projeto/examples/eventos_recusados.txt
-.\Projeto\build\ogl.exe afd
-.\Projeto\build\ogl.exe --help
-```
-
-O modo padrão e `thompson` reconhecem sequências de eventos agrícolas; `afd` executa o AFD manual da etapa anterior. `estudo` usa o alfabeto `{a,b,c}`. Aceitação e recusa são resultados normais e retornam código 0; erro de uso, arquivo ou compilação retorna código diferente de zero.
-
-## Organização e responsabilidades
-
-| Arquivo | Responsabilidade |
-| --- | --- |
-| `include/automato.h` | Tipos compartilhados, alfabeto e marcas `EPSILON`/`SEM_ESTADO`. |
-| `include/expressao.h` | AST imutável: símbolo, ε, concatenação, alternância e estrela; `+` e `?` são reduzidos às formas do núcleo. |
-| `include/afn.h`, `src/afn.cpp` | Representação, fecho ε, movimento, avanço e simulação do AFN. |
-| `include/afd.h`, `src/afd.cpp` | Tabela de transições do AFD; aceita lacunas marcadas por `SEM_ESTADO` para permitir completar durante a minimização. |
-| `include/thompson.h`, `src/thompson.cpp` | Construtores de baixo nível e conversão recursiva da AST em AFN. |
-| `include/determinizacao.h`, `src/determinizacao.cpp` | Construção de subconjuntos e mapa dos estados do AFD aos conjuntos do AFN. |
-| `include/minimizacao.h`, `src/minimizacao.cpp` | Completar, remover inacessíveis, refinar partições e montar o AFD mínimo. |
-| `main.cpp` | Demonstrações agrícolas e relatório integrado `ogl estudo`. |
-| `tests/test_*.cpp`, `tests/test_interface.cmake` | Casos de AFN, Thompson, determinização, minimização e interface. |
-| `PASSO_A_PASSO_MANUAL.md` | Procedimento sequencial para as contas que o grupo deve fazer à mão. |
-| `REGISTROS_MANUAIS.md` | Ficha para desenhos, contagens, vereditos e conferência pós-execução. |
-
-`EPSILON` rotula transições que não consomem entrada e não pertence ao alfabeto. A cadeia vazia é `Cadeia{}`. Os conjuntos de estados do AFN são ordenados e sem duplicatas. Na determinização, o conjunto vazio é guardado como estado de erro para tornar o AFD completo.
-
-## Interface da AST
-
-```cpp
-using namespace ogl;
-const auto padrao = Expressao::concatenar(
-    Expressao::estrela(Expressao::alternar(Expressao::simbolo("a"),
-                                           Expressao::simbolo("b"))),
-    Expressao::simbolo("c"));
-const auto afn = thompson::construir(padrao, {"a", "b", "c"});
-```
-
-Os atalhos documentados são fábricas da AST: `Expressao::mais(x)` gera `x,x*`; `Expressao::opcional(x)` gera `x|ε`. Toda folha símbolo é validada pelo alfabeto passado a `construir`. A árvore é imutável e pode compartilhar filhos; a construção gera estados próprios para cada ocorrência.
-
-## Resultados medidos
-
-O comando `ogl estudo` mede o padrão construído em `main.cpp`: `(a|b)*a` seguido de `n−1` ocorrências de `(a|b)`. A linguagem exige que o n-ésimo símbolo a partir do fim seja `a`:
-
-| n | Estados AFN | Estados AFD completo | Estados mínimos |
+| n | AFN | AFD completo | AFD mínimo |
 | ---: | ---: | ---: | ---: |
 | 1 | 10 | 3 | 2 |
 | 2 | 16 | 5 | 4 |
@@ -71,14 +87,34 @@ O comando `ogl estudo` mede o padrão construído em `main.cpp`: `(a|b)*a` segui
 | 5 | 34 | 33 | 32 |
 | 6 | 40 | 65 | 64 |
 
-Para `(a|b)*c`, a comparação percorreu todas as 121 cadeias de comprimento até 4: cada máquina aceitou as mesmas 15 e houve zero divergências. A tabela de crescimento registra exatamente as contagens impressas pelo programa nesta execução; pode ser reproduzida com `ogl estudo`.
+A comparação das 121 cadeias detecta com certeza qualquer divergência nessas entradas. A concordância é evidência de que as máquinas preservam a linguagem no intervalo testado; não prova equivalência para todas as cadeias possíveis.
 
-## Material manual e referências
+## Arquivos e responsabilidades
 
-Antes de executar, siga [`PASSO_A_PASSO_MANUAL.md`](PASSO_A_PASSO_MANUAL.md) e preencha [`REGISTROS_MANUAIS.md`](REGISTROS_MANUAIS.md). A ficha mantém separados os vereditos calculados à mão e os resultados de conferência do programa.
+| Parte | Arquivos |
+| --- | --- |
+| Leitura, tokens, parser e posições | `include/parser.h`, `src/parser.cpp` |
+| AST regular e forma prefixa | `include/expressao.h`, `src/expressao.cpp` |
+| Tipos compartilhados e alfabeto | `include/automato.h` |
+| AFN, fecho ε, movimento e simulação | `include/afn.h`, `src/afn.cpp` |
+| AFD e tabela de transição | `include/afd.h`, `src/afd.cpp` |
+| Thompson | `include/thompson.h`, `src/thompson.cpp` |
+| Determinização e mapa estado/subconjunto | `include/determinizacao.h`, `src/determinizacao.cpp` |
+| Minimização por partições | `include/minimizacao.h`, `src/minimizacao.cpp` |
+| Interface de linha de comando e integração | `main.cpp` |
+| Testes e entrada dos casos calculados à mão | `tests/test_*.cpp`, `tests/test_interface.cmake`, `tests/casos_manuais.tsv` |
+| Decisões técnicas e especificação | `../docs/02_decisoes_tecnicas.md`, `../docs/01_gramatica.md`, `../docs/02_arvore_sintatica.md` |
 
-Referências: [guia do módulo 4](https://bcc-clfa-s.material.moacyr.pro.br/modulos/04/04_guia) e [material resumido do módulo 4](https://bcc-clfa-s.material.moacyr.pro.br/modulos/04/04_material_resumo). Os requisitos concretos de módulo 5 estão descritos em `Data/Sources.md`.
 
-## Limites desta etapa
+`tests/casos_manuais.tsv` contém padrão, cadeia, veredito esperado e justificativa independente para 18 casos. O CTest passa cada caso pelas três máquinas.
 
-O projeto ainda não lê a sintaxe textual de `.ogl`, não constrói a árvore por parser, não compila declarações `equipamento/quando`, não executa ações e não inclui máquina virtual. O trabalho atual cobre os autômatos pedidos no módulo 4 e a determinização/minimização especificadas para o início do módulo 5. O mapa do projeto e próximos passos estão em [`progress.md`](../progress.md).
+## Documentação de avaliação
+
+- `../docs/02_decisoes_tecnicas.md`: alternativas para operadores, tabela, conjuntos e erro; confirma que nenhum código de terceiros foi reaproveitado.
+- `../docs/02_erros_com_posicao.md`: erros de padrão e cadeia com exemplos observados.
+- `../docs/06_validacao_externa.md`: registro para padrões e cadeias propostos por alguém de fora do grupo. A sessão humana ainda precisa ser executada e preenchida.
+- `../progress.md`: mapa do projeto e estado de continuidade.
+
+## O que ainda não funciona
+
+O executável não lê nem compila um arquivo `.ogl` inteiro: não analisa declarações `equipamento`, regras `quando`, ações, setores, equipamentos duplicados ou fonte hospedeiro com posições globais. Não constrói objeto compilado de regras, não acompanha um fluxo contínuo de sensores, não detecta trechos sobrepostos, não reinicia reconhecedores por evento e não emite linha do tempo de ações. Não há máquina virtual nem integração com sensores/atuadores. O modo atual responde somente se uma cadeia completa pertence a um padrão regular isolado. 
